@@ -20,7 +20,7 @@ button{cursor:pointer}button.p{background:var(--a);color:#fff;border:0;font-weig
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // ĐIỀN 2 GIÁ TRỊ TỪ SUPABASE (Project Settings → API)
-const SB_URL='https://qxyayvmnmwgtlstmfyvn.supabase.co', SB_KEY='sb_publishable_YsAUVQWRRecxmDxHiaMhsg_60rvzpuN';
+const SB_URL='https://qxyayvmnmwgtlstmfyvn.supabase.co/rest/v1/', SB_KEY='sb_publishable_YsAUVQWRRecxmDxHiaMhsg_60rvzpuN';
 const N=['Minh Đức','Khánh Huyền','Gia Bảo','Tuấn Quang','Ngọc Diệp','Hồng Anh','Mạnh Hùng','Mỹ Duyên','Anh Minh','Trọng Nhật','Hải Phong','Thiên Ân','Đào Đức Anh'];
 const q=new URLSearchParams(location.search);let P=q.get('p');const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
