@@ -12,7 +12,7 @@ button{cursor:pointer}button.p{background:var(--a);color:#fff;border:0;font-weig
 .row>b{font-size:22px;width:30px}.row>span{flex:1;font-weight:600}
 .medal>:nth-child(1){border-color:#e3a81b;background:#e3a81b33}.medal>:nth-child(2){border-color:#8d9ab2;background:#8d9ab233}.medal>:nth-child(3){border-color:#c07640;background:#c0764033}
 .ghost{opacity:.3}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:5px;text-align:left}
-.bar{height:8px;background:var(--a);border-radius:4px;min-width:2px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{button{border:0;background:none}}
+.welcome{max-width:560px;margin:8vh auto 0;text-align:center}.choice{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.choice button{width:min(100%,360px);padding:13px 16px}.choice p{margin:8px 0 0;opacity:.8}#err,#pollErr{color:#d94848;min-height:1.5em}.bar{height:8px;background:var(--a);border-radius:4px;min-width:2px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{button{border:0;background:none}}
 </style>
 <main id="app">Đang tải…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -22,13 +22,14 @@ button{cursor:pointer}button.p{background:var(--a);color:#fff;border:0;font-weig
 // ĐIỀN 2 GIÁ TRỊ TỪ SUPABASE (Project Settings → API)
 const SB_URL='https://qxyayvmnmwgtlstmfyvn.supabase.co/rest/v1/', SB_KEY='sb_publishable_YsAUVQWRRecxmDxHiaMhsg_60rvzpuN';
 const N=['Minh Đức','Khánh Huyền','Gia Bảo','Tuấn Quang','Ngọc Diệp','Hồng Anh','Mạnh Hùng','Mỹ Duyên','Anh Minh','Trọng Nhật','Hải Phong','Thiên Ân','Đào Đức Anh'];
-const q=new URLSearchParams(location.search),P=q.get('p'),$=s=>document.querySelector(s),app=$('#app');
+const q=new URLSearchParams(location.search);let P=q.get('p');const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const show=h=>app.innerHTML=h;
 const ok=r=>{if(r.error)throw r.error;return r.data};
 let db;const rpc=async(f,a)=>ok(await db.rpc(f,a));
 onunhandledrejection=e=>alert('Lỗi: '+(e.reason.message||e.reason)+'. Kiểm tra mạng rồi thử lại.');
 const MSG={voted:'Tài khoản này đã bỏ phiếu. Mỗi tài khoản chỉ được gửi một lần.',bad:'Tên tài khoản hoặc mật khẩu không đúng.',closed:'Cuộc bình chọn chưa mở hoặc đã đóng.',invalid:'Dữ liệu phiếu không hợp lệ.',rate:'Quá nhiều lần thử. Vui lòng chờ 15 phút.',start:'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.'};
+function readableError(e){const m=String(e?.message||e||'Lỗi không xác định');if(/invalid login credentials/i.test(m))return 'Email hoặc mật khẩu quản trị không đúng.';if(/email not confirmed/i.test(m))return 'Email quản trị chưa được xác nhận. Hãy xác nhận email hoặc bật xác nhận phù hợp trong Supabase Auth.';if(/user not found/i.test(m))return 'Không tìm thấy tài khoản quản trị trong Supabase Authentication → Users.';if(/failed to fetch|network/i.test(m))return 'Không kết nối được Supabase. Kiểm tra mạng, SB_URL và SB_KEY.';if(/function .* not found|could not find the function|PGRST202/i.test(m))return 'Supabase chưa có hàm đăng nhập cần thiết. Hãy chạy migration_accounts.sql trong SQL Editor.';return m;}
 
 let token=sessionStorage.getItem('vote:'+P)||'',voterName=sessionStorage.getItem('vote-name:'+P)||'',order,first,hist=[],head='';
 function shuffle(){const a=N.map((_,i)=>i+1);for(let i=12;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -42,9 +43,9 @@ async function vote(){
   if(s=='voted')return show(head+'<h2>Tài khoản này đã gửi phiếu.</h2>');
   sessionStorage.removeItem('vote:'+P);sessionStorage.removeItem('vote-name:'+P);token='';voterName='';
  }
- show(head+`<p>Đăng nhập bằng tài khoản và mật khẩu được quản trị viên cấp.</p>
+ show(head+`<p><a href="${location.pathname}">← Trang chủ</a></p><p>Đăng nhập bằng tên tài khoản và mật khẩu được quản trị viên cấp.</p>
  <input id="u" placeholder="Tên tài khoản" autocomplete="username"><br>
- <input id="w" type="password" placeholder="Mật khẩu" autocomplete="current-password"><p id="err"></p>
+ <input id="w" type="password" placeholder="Mật khẩu" autocomplete="current-password"><p id="err" role="alert"></p>
  <button class="p" id="go">Đăng nhập và bỏ phiếu</button>`);
  $('#go').onclick=async()=>{
   const b=$('#go'),u=$('#u').value.trim(),pw=$('#w').value;
@@ -54,7 +55,7 @@ async function vote(){
    const r=await rpc('login_voter',{p:P,u,pw});
    if(r.status!='ok'){$('#err').textContent=MSG[r.status]||'Không thể đăng nhập.';b.disabled=false;return}
    token=r.token;voterName=r.name;sessionStorage.setItem('vote:'+P,token);sessionStorage.setItem('vote-name:'+P,voterName);vote();
-  }catch(e){b.disabled=false;$('#err').textContent='Lỗi kết nối. Vui lòng thử lại.';throw e}
+  }catch(e){b.disabled=false;$('#err').textContent=readableError(e)}
  };
 }
 function ballot(){
@@ -118,14 +119,33 @@ function flags(B){const con=stats(B.map(b=>b.ranks)),ids=con.map(x=>x.id);
 
 function csv(file,rows){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(x=>`"${String(/^[=+@\-\t\r]/.test(String(x))?"'"+x:x).replace(/"/g,'""')}"`).join(',')).join('\r\n')],{type:'text/csv'}));a.download=file;a.click()}
 async function admin(){
- const{data}=await db.auth.getSession();
- if(!data.session){show('<h1>Quản trị</h1><p>Đăng nhập quản trị bằng tài khoản email Supabase của người quản lý.</p><input id="e" type="email" placeholder="Email quản trị"><input id="w" type="password" placeholder="Mật khẩu"><button class="p" id="go">Đăng nhập</button>');
-  $('#go').onclick=async()=>{ok(await db.auth.signInWithPassword({email:$('#e').value,password:$('#w').value}));admin()};return}
- const polls=ok(await db.from('polls').select().order('created_at'));
- show(`<h1>Quản trị</h1><input id="t" placeholder="Tên cuộc bình chọn"><button class="p" id="new">Tạo</button><button id="out">Đăng xuất</button><div>${polls.map(p=>`<button data-p="${p.id}">${esc(p.title)}</button>`).join('')}</div><div id="m"></div>`);
- $('#new').onclick=async()=>{ok(await db.from('polls').insert({title:$('#t').value.trim()||'Bình chọn'}));admin()};
- $('#out').onclick=async()=>{await db.auth.signOut();admin()};
+ let session;
+ try{const result=await db.auth.getSession();if(result.error)throw result.error;session=result.data.session;}
+ catch(e){show(`<h1>Đăng nhập quản trị</h1><p role="alert">${esc(readableError(e))}</p><button id="back">← Trang chủ</button>`);$('#back').onclick=home;return}
+ if(!session){show(`<h1>Đăng nhập quản trị</h1><p>Sử dụng email và mật khẩu của tài khoản quản trị đã tạo trong Supabase → Authentication → Users.</p><input id="e" type="email" placeholder="Email quản trị" autocomplete="username"><br><input id="w" type="password" placeholder="Mật khẩu" autocomplete="current-password"><p id="err" role="alert"></p><button class="p" id="go">Đăng nhập quản trị</button> <button id="back">← Trang chủ</button>`);
+  $('#back').onclick=home;
+  $('#go').onclick=async()=>{const b=$('#go'),email=$('#e').value.trim(),password=$('#w').value;if(!email||!password){$('#err').textContent='Vui lòng nhập email và mật khẩu.';return}b.disabled=true;$('#err').textContent='Đang xác thực…';try{const result=await db.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(!result.data.session)throw new Error('Đăng nhập chưa tạo được phiên. Hãy kiểm tra lại tài khoản Supabase.');await admin()}catch(e){$('#err').textContent=readableError(e);b.disabled=false}};return}
+ let polls;
+ try{polls=ok(await db.from('polls').select().order('created_at'));}
+ catch(e){show(`<h1>Quản trị</h1><p role="alert">Không tải được dữ liệu: ${esc(readableError(e))}</p><button id="out">Đăng xuất</button>`);$('#out').onclick=async()=>{await db.auth.signOut();home()};return}
+ show(`<h1>Quản trị</h1><p>Đã đăng nhập quản trị.</p><input id="t" placeholder="Tên cuộc bình chọn"><button class="p" id="new">Tạo</button><button id="out">Đăng xuất</button> <button id="home">Trang chủ</button><div>${polls.map(p=>`<button data-p="${p.id}">${esc(p.title)}</button>`).join('')||'<p>Chưa có cuộc bình chọn nào. Hãy tạo cuộc bình chọn mới.</p>'}</div><div id="m"></div>`);
+ $('#new').onclick=async()=>{try{const title=$('#t').value.trim();if(!title){alert('Hãy nhập tên cuộc bình chọn.');return}ok(await db.from('polls').insert({title}));admin()}catch(e){alert(readableError(e))}};
+ $('#out').onclick=async()=>{await db.auth.signOut();home()};$('#home').onclick=home;
  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>manage(b.dataset.p));
+}
+
+function home(){
+ show(`<section class="welcome"><h1>Bình chọn xếp hạng</h1><p>Chọn loại đăng nhập để tiếp tục.</p><div class="choice"><button class="p" id="adminChoice">🔐 Đăng nhập quản trị</button><p>Dành cho người quản lý cuộc bình chọn.</p></div><div class="choice"><button class="p" id="voteChoice">🗳️ Đăng nhập bỏ phiếu</button><p>Dành cho người tham gia bình chọn.</p></div></section>`);
+ $('#adminChoice').onclick=admin;$('#voteChoice').onclick=voterEntry;
+}
+function voterEntry(){
+ show(`<h1>Đăng nhập bỏ phiếu</h1><p>Nhập đường dẫn bình chọn do quản trị viên gửi hoặc dán mã cuộc bình chọn.</p><input id="pollRef" type="text" placeholder="Dán đường dẫn hoặc mã cuộc bình chọn" autocomplete="url" style="width:min(100%,560px)"><p id="pollErr" role="alert"></p><button class="p" id="continueVote">Tiếp tục</button> <button id="backHome">← Trang chủ</button>`);
+ $('#backHome').onclick=home;
+ $('#continueVote').onclick=()=>{const raw=$('#pollRef').value.trim();let id=raw;try{if(raw.includes('://')||raw.startsWith('/')){const u=new URL(raw,location.origin);id=u.searchParams.get('p')||''}else if(raw.includes('?')||raw.includes('#')){const u=new URL(raw,location.origin);id=u.searchParams.get('p')||''}}catch(_){id=''}
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if(!uuid.test(id)){$('#pollErr').textContent='Đường dẫn hoặc mã cuộc bình chọn không hợp lệ. Hãy dán nguyên đường dẫn do quản trị viên gửi.';return}
+  P=id;history.replaceState(null,'',location.pathname+'?p='+encodeURIComponent(P));token=sessionStorage.getItem('vote:'+P)||'';voterName=sessionStorage.getItem('vote-name:'+P)||'';vote();
+ };
 }
 async function allRows(table,id,sort='id'){
  let rows=[],size=500;
@@ -167,6 +187,6 @@ async function manage(id){
  $('#csv').onclick=()=>csv('ket-qua.csv',[['Tên','Hạng','Tổng điểm','Hạng TB','Số lần ở hạng 1→13'],...stats(B.filter(b=>b.status=='valid').map(b=>b.ranks)).map(x=>[x.name,x.rank,x.total,x.avg.toFixed(2),...x.pos]),[],['Phiếu','Thời gian','Giây','Trạng thái','Điểm bất thường','Lý do','Thứ tự 1→13'],...B.map(b=>[b.id,t(b.created_at),Math.round(b.seconds),b.status,b.score,b.why,...b.ranks.map(i=>N[i-1])])]);
  $('#m').querySelectorAll('[data-b]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok){ok(await db.from('ballots').update({status:x.dataset.s}).eq('id',x.dataset.b));manage(id)}else{x.dataset.ok=1;x.textContent='Bấm lần nữa để xác nhận'}});
 }
-if(SB_URL.startsWith('DAN_'))show('<h1>Chưa cấu hình</h1><p>Mở index.html, điền SB_URL và SB_KEY từ Supabase.</p>');
-else{db=supabase.createClient(SB_URL,SB_KEY);!P?admin():q.get('view')=='results'?results():vote()}
+if(SB_URL.startsWith('DAN_')||SB_KEY.startsWith('DAN_'))show('<h1>Chưa cấu hình Supabase</h1><p>Mở file này và điền SB_URL cùng SB_KEY từ Supabase → Project Settings → API. Chỉ sử dụng khóa publishable/anon trong trình duyệt, tuyệt đối không dùng service_role.</p>');
+else{db=supabase.createClient(SB_URL,SB_KEY);P?(q.get('view')=='results'?results():vote()):home()}
 </script>
